@@ -12,14 +12,17 @@ introduces concepts and implements them in the search engine.
 
 The project currently covers:
 
-1.  Text Preprocessing
-2.  TF-IDF
-3.  Keyword Search and BM25
-4.  Semantic Search
-5.  Chunking and Chunked Semantic Search
+1. Text Preprocessing
+2. TF-IDF
+3. Keyword Search and BM25
+4. Semantic Search
+5. Chunking and Chunked Semantic Search
+6. Hybrid Search
+   - Score Normalization
+   - Weighted Hybrid Search
+   - Reciprocal Rank Fusion (RRF) - In Progress
 
 The search engine uses a dataset of 5,000 movies.
-
 ------------------------------------------------------------------------
 
 # 1. Text Preprocessing
@@ -518,6 +521,186 @@ uv run python cli/semantic_search_cli.py search-chunked "space exploration" --li
 ```
 
 ------------------------------------------------------------------------
+
+---
+
+# 6. Hybrid Search
+
+Hybrid Search combines keyword-based search and semantic search to
+improve retrieval by using the strengths of both approaches.
+
+This project combines BM25 search with chunked semantic search.
+
+## 6.1. Score Normalization
+
+BM25 and semantic search produce scores with different ranges and
+scales. Score normalization converts these scores into a common range
+between 0 and 1.
+
+The project implements Min-Max normalization using the following formula:
+
+```python
+normalized_score = (score - min_score) / (max_score - min_score)
+```
+
+The `normalize()` function handles empty score lists and cases where
+all scores are equal.
+
+![Score Normalization](docs/images/Score-Normalization.png)
+
+## 6.2. Weighted Hybrid Search
+
+Weighted Hybrid Search combines normalized BM25 and semantic scores
+using a configurable weight called `alpha`.
+
+The hybrid score is calculated using:
+
+```python
+hybrid_score = (
+    alpha * bm25_score
+    + (1 - alpha) * semantic_score
+)
+```
+
+The `alpha` parameter controls the contribution of each search method:
+
+- `alpha = 0.0`: Uses semantic search only.
+- `alpha = 0.2`: Gives more weight to semantic search.
+- `alpha = 0.5`: Gives equal weight to both methods.
+- `alpha = 0.8`: Gives more weight to BM25.
+- `alpha = 1.0`: Uses BM25 only.
+
+The `weighted_search()` method:
+
+1. Retrieves candidate results from BM25 and chunked semantic search.
+2. Normalizes the scores from both search methods separately.
+3. Combines results using document IDs.
+4. Calculates a hybrid score for each document.
+5. Sorts the results by hybrid score in descending order.
+
+The search retrieves up to 500 times the requested result limit from
+each method before combining and ranking the candidates.
+
+### Weighted Search Results
+
+The following examples demonstrate different search queries and
+weight configurations.
+
+![Weighted Search - Conceptual Query](docs/images/Weighted-Search-Conceptual.png)
+
+![Weighted Search - Exact Match](docs/images/Weighted-Search-Exact-Match.png)
+
+![Weighted Search - Semantic Weight](docs/images/Weighted-Search-Semantic-Weight.png)
+
+![Weighted Search - Balanced Weights](docs/images/Weighted-Search-Balanced.png)
+
+### Limiting Results
+
+The `--limit` parameter controls the number of final results displayed.
+
+![Weighted Search Limit](docs/images/Weighted-Search-Limit.png)
+
+### Hybrid Search CLI
+
+The hybrid search CLI currently supports score normalization and
+weighted hybrid search.
+
+| Command | Description |
+|---|---|
+| `normalize` | Normalize a list of scores. |
+| `weighted-search` | Search movies using weighted BM25 and semantic scores. |
+
+Example usage:
+
+```bash
+# Normalize scores
+uv run cli/hybrid_search_cli.py normalize 2 4 6 8
+
+# Weighted hybrid search
+uv run cli/hybrid_search_cli.py weighted-search "funny movie about a bear"
+
+# Give more weight to BM25
+uv run cli/hybrid_search_cli.py weighted-search "Paddington" --alpha 0.8
+
+# Give more weight to semantic search
+uv run cli/hybrid_search_cli.py weighted-search "friendship and adventure" --alpha 0.2
+
+# Return more results
+uv run cli/hybrid_search_cli.py weighted-search "movie about friendship" --limit 10
+```
+
+
+## 6.3. Reciprocal Rank Fusion (RRF)
+
+Reciprocal Rank Fusion (RRF) combines results from multiple search
+methods using their rankings instead of their raw relevance scores.
+
+Unlike Weighted Hybrid Search, RRF does not require score normalization
+because it relies on the position of each document in the search results.
+
+The RRF score is calculated using:
+
+```python
+rrf_score = 1 / (k + rank)
+```
+
+When combining BM25 and semantic search, the scores from both rankings
+are added together:
+
+```python
+rrf_score = (
+    1 / (k + bm25_rank)
+    + 1 / (k + semantic_rank)
+)
+```
+
+The `k` parameter controls how much importance is given to higher-ranked
+results compared to lower-ranked results. The default value is `60`.
+
+The `rrf_search()` method:
+
+1. Retrieves candidate results from BM25 and chunked semantic search.
+2. Records each document's rank in both result lists.
+3. Assigns a rank of zero when a document does not appear in one of
+   the search result lists.
+4. Calculates the RRF score using the available rankings.
+5. Combines the contributions from both search methods.
+6. Sorts documents by RRF score in descending order.
+
+### RRF Search CLI
+
+The `rrf-search` command supports:
+
+- `query`: The search query.
+- `-k`: The RRF constant (default: 60).
+- `--limit`: The maximum number of results to display (default: 5).
+
+Example usage:
+
+```bash
+# RRF search with default settings
+uv run cli/hybrid_search_cli.py rrf-search "funny movie about a bear"
+
+# Change the RRF constant
+uv run cli/hybrid_search_cli.py rrf-search "Paddington" -k 20
+
+# Change the number of results
+uv run cli/hybrid_search_cli.py rrf-search "friendship and adventure" --limit 10
+```
+### RRF Search Results
+
+The following examples demonstrate RRF search with different queries,
+K values, and result limits.
+
+![RRF Search - Conceptual Query](docs/images/RRF-Search-Conceptual.png)
+
+![RRF Search - Exact Match](docs/images/RRF-Search-Exact-Match.png)
+
+![RRF Search - K = 20](docs/images/RRF-Search-K20.png)
+
+![RRF Search - K = 100](docs/images/RRF-Search-K100.png)
+
+![RRF Search - Result Limit](docs/images/RRF-Search-Limit.png)
 
 ## Technologies Used
 
