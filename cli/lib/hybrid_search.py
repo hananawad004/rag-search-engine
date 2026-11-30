@@ -1,7 +1,32 @@
+
 import os
 
 from .keyword_search import InvertedIndex
 from .semantic_search import ChunkedSemanticSearch
+
+
+def normalize(scores: list[float]) -> list[float]:
+    if not scores:
+        return []
+
+    min_score = min(scores)
+    max_score = max(scores)
+
+    if min_score == max_score:
+        return [1.0] * len(scores)
+
+    return [
+        (score - min_score) / (max_score - min_score)
+        for score in scores
+    ]
+
+
+def hybrid_score(
+    bm25_score: float,
+    semantic_score: float,
+    alpha: float = 0.5
+) -> float:
+    return alpha * bm25_score + (1 - alpha) * semantic_score
 
 
 class HybridSearch:
@@ -19,20 +44,57 @@ class HybridSearch:
         self.idx.load()
         return self.idx.bm25_search(query, limit)
 
-    def weighted_search(self, query: str, alpha: float, limit: int = 5) -> list[dict]:
-        raise NotImplementedError("Weighted hybrid search is not implemented yet.")
+    def weighted_search(
+        self,
+        query: str,
+        alpha: float,
+        limit: int = 5
+    ) -> list[dict]:
+
+        bm25_results = self._bm25_search(query, limit * 500)
+        semantic_results = self.semantic_search.search_chunks(query, limit * 500)
+
+        bm25_scores = normalize([result[1] for result in bm25_results])
+        semantic_scores = normalize([result["score"] for result in semantic_results])
+
+        results = {}
+
+        # Add BM25 results
+        for result, score in zip(bm25_results, bm25_scores):
+            doc_id, _, document = result
+
+            results[doc_id] = {
+                "document": document,
+                "bm25_score": score,
+                "semantic_score": 0.0,
+            }
+
+        # Add Semantic results
+        for result, score in zip(semantic_results, semantic_scores):
+            doc_id = result["id"]
+
+            results.setdefault(doc_id, {
+                "document": self.semantic_search.document_map[doc_id],
+                "bm25_score": 0.0,
+                "semantic_score": 0.0,
+            })
+
+            results[doc_id]["semantic_score"] = score
+
+        # Calculate hybrid scores
+        for result in results.values():
+            result["hybrid_score"] = hybrid_score(
+                result["bm25_score"],
+                result["semantic_score"],
+                alpha
+            )
+
+        # Sort by hybrid score
+        return sorted(
+            results.values(),
+            key=lambda result: result["hybrid_score"],
+            reverse=True
+        )
 
     def rrf_search(self, query: str, k: int, limit: int = 10) -> list[dict]:
         raise NotImplementedError("RRF hybrid search is not implemented yet.")
-
-
-
-def normalize(scores: list[dict]) -> list[dict]:
-    if not scores:
-        return []
-    min_score = min(scores)
-    max_score = max(scores)
-
-    if min_score == max_score:
-        return [1.0] * len(scores)
-    return [(score - min_score) / (max_score - min_score) for score in scores]
