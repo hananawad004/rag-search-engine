@@ -14,6 +14,8 @@ class InvertedIndex:
         self.docmap={}
         self.term_frequencies = {}
         self.doc_lengths={}
+
+        self.index_path = os.path.join(CACHE_DIR, "index.pkl")
         self.doc_lengths_path = os.path.join(CACHE_DIR, "doc_lengths.pkl")
 
     def __add_document(self,doc_id,text):
@@ -118,7 +120,7 @@ class InvertedIndex:
     def save(self):
         os.makedirs("cache", exist_ok=True)
 
-        with open("cache/index.pkl", "wb") as file:
+        with open(self.index_path, "wb") as file:
             pickle.dump(self.index, file)
 
         with open("cache/docmap.pkl", "wb") as file:
