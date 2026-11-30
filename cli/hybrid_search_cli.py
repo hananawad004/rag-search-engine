@@ -14,6 +14,11 @@ def main() -> None:
     weighted_parser.add_argument("--alpha", type=float, default=0.5)
     weighted_parser.add_argument("--limit", type=int, default=5)
 
+    rrf_parser = subparsers.add_parser("rrf-search")
+    rrf_parser.add_argument("query", type=str)
+    rrf_parser.add_argument("-k", type=int, default=60)
+    rrf_parser.add_argument("--limit", type=int, default=5)
+
     args = parser.parse_args()
 
     match args.command:
@@ -42,7 +47,27 @@ def main() -> None:
                 )
                 print(f"  {document['description'][:200]}...")
                 print()
+        case "rrf-search":
+            documents = load_movies()
+            hybrid = HybridSearch(documents)
 
+            results = hybrid.rrf_search(
+                args.query,
+                args.k,
+                args.limit
+            )
+
+            for i, result in enumerate(results[:args.limit], start=1):
+                document = result["document"]
+
+                print(f"{i}. {document['title']}")
+                print(f"  RRF Score: {result['rrf_score']:.3f}")
+                print(
+                    f"  BM25 Rank: {result['bm25_rank']}, "
+                    f"Semantic Rank: {result['semantic_rank']}"
+                )
+                print(f"  {document['description'][:200]}...")
+                print()
         case _:
             parser.print_help()
 

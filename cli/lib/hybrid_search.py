@@ -28,6 +28,8 @@ def hybrid_score(
 ) -> float:
     return alpha * bm25_score + (1 - alpha) * semantic_score
 
+def rrf_score(rank: int, k: int = 60) -> float:
+    return 1 / (k + rank)
 
 class HybridSearch:
     def __init__(self, documents: list[dict]) -> None:
@@ -97,4 +99,39 @@ class HybridSearch:
         )
 
     def rrf_search(self, query: str, k: int, limit: int = 10) -> list[dict]:
-        raise NotImplementedError("RRF hybrid search is not implemented yet.")
+        bm25_results = self._bm25_search(query, limit*500)
+        semantic_results = self.semantic_search.search_chunks(query, limit*500)
+
+        results = {}
+
+        # Add BM25 ranks
+        for rank, result in enumerate(bm25_results, start=1):
+            doc_id, _, document = result
+
+            results[doc_id] = {
+                "document": document,
+                "bm25_rank": rank,
+                "semantic_rank": None,
+                "rrf_score": rrf_score(rank, k),
+            }
+
+        # Add Semantic ranks
+        for rank, result in enumerate(semantic_results, start=1):
+            doc_id = result["id"]
+
+            results.setdefault(doc_id, {
+                "document": self.semantic_search.document_map[doc_id],
+                "bm25_rank": None,
+                "semantic_rank": None,
+                "rrf_score": 0.0,
+            })
+
+            results[doc_id]["semantic_rank"] = rank
+            results[doc_id]["rrf_score"] += rrf_score(rank, k)
+
+        # Sort by RRF score
+        return sorted(
+            results.values(),
+            key=lambda result: result["rrf_score"],
+            reverse=True
+        )
