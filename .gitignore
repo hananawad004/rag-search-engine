@@ -17,3 +17,6 @@ wheels/
 .idea/
 
 
+.env\.env
+
+.env

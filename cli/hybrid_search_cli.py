@@ -18,7 +18,12 @@ def main() -> None:
     rrf_parser.add_argument("query", type=str)
     rrf_parser.add_argument("-k", type=int, default=60)
     rrf_parser.add_argument("--limit", type=int, default=5)
-
+    rrf_parser.add_argument(
+        "--enhance",
+        type=str,
+        choices=["spell"],
+        help="Query enhancement method",
+    )
     args = parser.parse_args()
 
     match args.command:
@@ -51,8 +56,20 @@ def main() -> None:
             documents = load_movies()
             hybrid = HybridSearch(documents)
 
+            query = args.query
+
+            if args.enhance == "spell":
+                enhanced_query = hybrid.spell_correct_query(query)
+
+                if enhanced_query != query:
+                    print(
+                        f"Enhanced query (spell): '{query}' -> '{enhanced_query}'\n"
+                    )
+
+                query = enhanced_query
+
             results = hybrid.rrf_search(
-                args.query,
+                query,
                 args.k,
                 args.limit
             )
