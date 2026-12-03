@@ -21,7 +21,7 @@ def main() -> None:
     rrf_parser.add_argument(
         "--enhance",
         type=str,
-        choices=["spell"],
+        choices=["spell","rewrite"],
         help="Query enhancement method",
     )
     args = parser.parse_args()
@@ -55,19 +55,21 @@ def main() -> None:
         case "rrf-search":
             documents = load_movies()
             hybrid = HybridSearch(documents)
-
             query = args.query
-
             if args.enhance == "spell":
                 enhanced_query = hybrid.spell_correct_query(query)
 
-                if enhanced_query != query:
-                    print(
-                        f"Enhanced query (spell): '{query}' -> '{enhanced_query}'\n"
-                    )
+            elif args.enhance == "rewrite":
+                enhanced_query = hybrid.rewrite_query(query)
 
-                query = enhanced_query
+            else:
+                enhanced_query = query
 
+            if enhanced_query != query:
+                print(
+                    f"Enhanced query ({args.enhance}): '{query}' -> '{enhanced_query}'\n"
+                )
+            query = enhanced_query
             results = hybrid.rrf_search(
                 query,
                 args.k,

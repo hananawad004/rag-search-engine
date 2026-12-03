@@ -1,0 +1,1000 @@
+To delete a branch locally while in a different branch:
+git branch -D branch_name
+git branch -D add_contrib
+cat .git/HEAD
+bootdev run
+bootdev run -s
+git reflog
+git switch -c slander
+git reflog
+touch slander.md
+nano slander.md
+git add slander.md
+git commit -m "B: slander"
+git reflog
+bootdev run -s
+git switch main 
+git branch -d slander
+bootdev run
+bootdev run -s
+git branch -D slander
+bootdev run -s
+git reflog
+git cat-file -p <050e35a>
+git cat-file -p e61f86bc41817b68b378a55cb6f62c8357e6d082
+git cat-file -p 100644
+git cat-file -p 30fbe30f2546d07d072707dc4fc46079ee26ff09
+touch slander.md
+nano slander.md
+nano slander.vd
+# Breaking News
+MegaCorp CEO Lane enjoyed the live-action Last Airbender movie
+MegaCorp CTO ThePrimeagen is a fan of The Notebook (and most other Nicholas Sparks content)
+nano slander.md
+git add slander.md
+git commit -m "B: recovery"
+bootdev run
+bootdev run -s
+git switch main
+git switch -c add_customers
+nano customers/all.csv
+nano orgs/partners.txt
+git status
+git add customers/all.csv orgs/partners.txt
+git commit -m "C: update customers and partners"
+git switch main
+tail customers/all.csv
+nano customers/all.csv
+git switch add_customers
+git status
+git stash push -m "temporary jayson change"
+git switch add_customers
+tail customers/all.csv
+git show main:customers/all.csv | tail
+git switch main
+git stash pop
+tail customers/all.csv
+git add customers/all.csv
+git commit -m "D: add jayson to customers"
+bootdev run
+bootdev run -s
+cd log-ingestion-and-query-service
+cd log-ingestion-and-query-service
+git add docker-compose.yml
+git commit -m "fix app port mapping"
+git push
+git status
+git add migrations/001_init.sql package-lock.json package.json src/config.ts src/db/pool.ts src/index.ts src/services/aggregateService.ts src/services/queryService.ts src/db/optionalIndexes.ts loadtest/
+git commit -m "perf: add dedicated read pool, optional message search index, and load-test scripts"
+git push
+git status
+ls -la README.md
+git add README.md
+git commit -m "docs: add comprehensive README with architecture, performance, and limitations"
+git push
+git add README.md
+git commit -m "docs: expand README with project structure, testing, and CI sections"
+git push
+docker compose down -v
+docker compose up -d
+docker ps
+curl -i http://localhost:8080/health
+curl -i -X POST http://localhost:8080/logs   -H "Content-Type: application/json"   -d "{\"logs\":[{\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"level\":\"info\",\"service\":\"final-check\",\"message\":\"clean run test\"}]}"
+curl -i "http://localhost:8080/logs?service=final-check"
+curl -i "http://localhost:8080/logs/aggregate?since=2026-08-01T00:00:00Z&until=2026-08-31T00:00:00Z&bucket=1d"
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT * FROM log_partitions;"
+cd log-ingestion-and-query-service
+cd log-ingestion-and-query-service
+docker compose down -v
+docker compose up -d
+docker ps
+curl -i http://localhost:8080/health
+sudo lsof -i :8080
+docker ps -a
+docker compose logs app
+docker inspect log-ingestion-and-query-service-app-1 --format='{{.State.Error}}'
+docker start log-ingestion-and-query-service-app-1
+docker ps -a
+git add docker-compose.yml
+git commit -m "fix: add default env values so docker compose works without a local .env file"
+git push
+git log --oneline -5
+git status
+curl -i http://localhost:8080/health
+docker compose up -d --build
+cd log-ingestion-and-query-service
+docker stats
+docker compose exec postgres psql -U loguser -d logs -c "
+EXPLAIN ANALYZE
+SELECT
+  to_timestamp(floor(extract(epoch from ts) / 3600) * 3600) AS bucket_start,
+  NULL AS group_value,
+  COUNT(*)::int AS count
+FROM logs
+WHERE ts >= '2026-08-17T00:00:00Z' AND ts < '2026-08-18T00:00:00Z'
+GROUP BY bucket_start, group_value
+ORDER BY bucket_start ASC;
+"
+docker compose down -v
+docker compose up --build
+curl -X POST localhost:8080/logs   -H "Content-Type: application/json"   -d '{"logs":[{"timestamp":"2026-08-18T15:00:00Z","level":"error","service":"checkout","message":"rollup test","attributes":{}}]}'
+docker compose exec postgres psql -U loguser -d logs -c "SELECT * FROM logs_rollup_1m WHERE service='checkout' AND bucket_start='2026-08-18 15:00:00+00';"
+npx tsc --noEmit
+docker compose down
+docker compose up --build
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+ROLLUP_FLUSH_INTERVAL_MS=3000 BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.tsROLLUP_FLUSH_INTERVAL_MS=3000 BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+ROLLUP_FLUSH_INTERVAL_MS=3000 BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+npx tsc --noEmit
+docker compose down 
+docker compose up --build
+docker compose exec postgres psql -U loguser -d logs -c "
+SELECT indexname FROM pg_indexes WHERE tablename LIKE 'logs%' AND indexname LIKE '%attributes%';
+"
+curl "localhost:8080/logs?attr.user_id=777"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+git add .
+git commit -m "adding rollup &fix attribute_index "
+git push
+docker compose down -v
+docker compose up --build
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+docker compose down -v
+docker compose up -d --build
+docker compose logs app
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "DROP INDEX IF EXISTS idx_logs_attributes_str_gin; ALTER TABLE logs DROP COLUMN IF EXISTS attributes_str;"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker stats
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts &
+sleep 5
+docker stats --no-stream
+git add .
+git commit -m "mig 4 include"
+git pudh
+git push
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+BATCH_SIZE=100 CONNECTIONS=50 npx tsx loadtest/ingest.ts
+BATCH_SIZE=100 CONNECTIONS=50 npx tsx loadtest/consistency.ts
+cd log-ingestion-and-query-service
+UNIQUE_MSG="probe-$(date +%s)"
+curl -s -X POST http://localhost:8080/logs   -H "Content-Type: application/json"   -d "{\"logs\":[{\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"level\":\"info\",\"service\":\"checkout\",\"message\":\"$UNIQUE_MSG\"}]}"
+sleep 2
+time curl -s "http://localhost:8080/logs?q=$UNIQUE_MSG"
+UNIQUE_MSG="probe2-$(date +%s)"
+curl -s -X POST http://localhost:8080/logs   -H "Content-Type: application/json"   -d "{\"logs\":[{\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"level\":\"info\",\"service\":\"checkout\",\"message\":\"$UNIQUE_MSG\"}]}"
+sleep 2
+time curl -s "http://localhost:8080/logs?q=$UNIQUE_MSG"
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "\di" | grep trgm
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "EXPLAIN ANALYZE SELECT id, ts, level, service, message, attributes FROM logs WHERE message ILIKE '%probe2%' ORDER BY ts DESC, id DESC LIMIT 100;"
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "\di" | grep trgm
+docker compose logs app | grep -i "optional\|trgm\|index"
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT * FROM pg_extension WHERE extname = 'pg_trgm';"
+grep -A1 "enableMessageSearchIndex" src/config.ts
+docker compose down -v
+docker compose up -d --build
+docker compose logs app | grep -i "optional"
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "\di" | grep trgm
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+PGHOST=localhost PGPORT=5433 PG_STATEMENT_TIMEOUT_MS=60000 npx tsx loadtest/seed.ts
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"
+docker compose down -v
+docker compose up -d --build
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"
+PGHOST=localhost PGPORT=5433 PG_STATEMENT_TIMEOUT_MS=60000 npx tsx loadtest/seed.ts
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"
+BATCH_SIZE=1000 CONNECTIONS=20 npx tsx loadtest/ingest.ts &UNIQUE_MSG="probe3-$(date +%s)"
+curl -s -X POST http://localhost:8080/logs   -H "Content-Type: application/json"   -d "{\"logs\":[{\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"level\":\"info\",\"service\":\"checkout\",\"message\":\"$UNIQUE_MSG\"}]}"
+sleep 2
+time curl -s "http://localhost:8080/logs?q=$UNIQUE_MSG"
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"grep -A2 "params.attrs" src/services/queryService.ts
+grep -A2 "params.attrs" src/services/queryService.ts
+git log --oneline --all | grep -i "attribute\|containment\|jsonb"
+git show --stat HEAD~3
+npx tsc --noEmit
+docker compose down -v
+docker compose up --build
+docker compose exec app cat dist/services/queryService.js | grep "attributes_str"
+curl "localhost:8080/logs?attr.retries=3"
+sed -i 's/addCondition("attributes @> ?::jsonb"/addCondition("attributes_str @> ?::jsonb"/' src/services/queryService.ts
+grep "attributes_str" src/services/queryService.ts
+npx tsc --noEmit
+docker compose down
+docker compose up --build
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker compose exec postgres psql -U loguser -d logs -c "
+EXPLAIN ANALYZE
+SELECT
+  to_timestamp(floor(extract(epoch from ts) / 3600) * 3600) AS bucket_start,
+  NULL AS group_value,
+  COUNT(*)::int AS count
+FROM logs
+WHERE ts >= '2026-07-19T00:00:00Z' AND ts < '2026-08-18T00:00:00Z'
+GROUP BY bucket_start, group_value
+ORDER BY bucket_start ASC;
+"
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "
+SELECT tableoid::regclass AS partition, count(*) FROM logs GROUP BY partition;
+"
+docker compose exec postgres psql -U loguser -d logs -c "
+EXPLAIN ANALYZE
+SELECT
+  to_timestamp(floor(extract(epoch from ts) / 3600) * 3600) AS bucket_start,
+  NULL AS group_value,
+  COUNT(*)::int AS count
+FROM logs
+WHERE ts >= '2026-07-19T00:00:00Z' AND ts < '2026-08-18T00:00:00Z'
+GROUP BY bucket_start, group_value
+ORDER BY bucket_start ASC;
+"
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+docker compose exec postgres psql -U loguser -d logs -c "
+EXPLAIN ANALYZE
+SELECT
+  to_timestamp(floor(extract(epoch from ts) / 3600) * 3600) AS bucket_start,
+  NULL AS group_value,
+  COUNT(*)::int AS count
+FROM logs
+WHERE ts >= '2026-07-19T00:00:00Z' AND ts < '2026-08-18T00:00:00Z'
+GROUP BY bucket_start, group_value
+ORDER BY bucket_start ASC;
+"
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+docker compose down
+docker compose up --build
+docker compose exec postgres psql -U loguser -d logs -c "\d logs_rollup_1m"
+npx tsc --noEmit
+docker compose down
+docker compose up --build
+curl "localhost:8080/logs/aggregate?since=2026-07-19T00:00:00Z&until=2026-08-18T00:00:00Z&bucket=1h"
+time curl -s "localhost:8080/logs/aggregate?since=2026-07-19T00:00:00Z&until=2026-08-18T00:00:00Z&bucket=1h" > /dev/null
+curl "localhost:8080/logs/aggregate?since=2026-07-19T00:00:00Z&until=2026-08-18T00:00:00Z&bucket=1h&attr.user_id=777"
+npm test
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+npx tsc --noEmit
+docker compose down
+docker compose up --build
+docker stats
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker compose exec postgres psql -U loguser -d logs -c "
+SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS size
+FROM pg_indexes
+WHERE tablename LIKE 'logs%'
+ORDER BY pg_relation_size(indexname::regclass) DESC;
+"
+docker compose exec postgres psql -U loguser -d logs -c "DROP INDEX IF EXISTS idx_logs_attributes_str_gin;"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker compose exec postgres psql -U loguser -d logs -c "
+CREATE INDEX IF NOT EXISTS idx_logs_attributes_str_gin ON logs USING GIN (attributes_str jsonb_path_ops);
+"
+docker compose exec postgres psql -U loguser -d logs -c "
+DROP INDEX IF EXISTS idx_logs_attributes_gin;
+"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker compose down
+docker compose up --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose down
+docker compose up --build
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker stats --no-stream
+cd log-ingestion-and-query-service
+BATCH_SIZE=1000 CONNECTIONS=20 npx tsx loadtest/ingest.ts &
+~42
+BATCH_SIZE=1000 CONNECTIONS=20 npx tsx loadtest/ingest.ts &
+docker compose up -d
+curl -i http://localhost:8080/health
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+PGPASSWORD=logpass psql -h localhost -p 5433 -U loguser -d logs -c "SELECT COUNT(*) FROM logs;"
+BATCH_SIZE=1000 CONNECTIONS=20 npx tsx loadtest/ingest.ts &
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+BATCH_SIZE=1000 CONNECTIONS=20 npx tsx loadtest/ingest.ts &
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+curl -X POST localhost:8080/logs   -H "Content-Type: application/json"   -d '{"logs":[{"timestamp":"2026-08-18T12:00:00Z","level":"error","service":"checkout","message":"test attr","attributes":{"user_id":"42","retries":3}}]}'
+curl "localhost:8080/logs?attr.user_id=42"
+curl "localhost:8080/logs?attr.retries=3"
+enghanan_awad@DESKTOP-MV4A73I:~/log-ingestion-and-query-service$ curl -X POST localhost:8080/logs   -H "Content-Type: application/json"   -d '{"logs":[{"timestamp":"2026-08-18T12:00:00Z","level":"error","service":"checkout","message":"test attr","attributes":{"user_id":"42","retries":3}}]}'
+{"accepted":1,"rejected":[]}enghanan_awad@DESKTOP-MV4A73I:~/log-ingestion-and-query-service$ curl "localhost:8080/logs?attr.user_id=4curl "localhost:8080/logs?attr.user_id=42"
+{"logs":[{"id":"1","timestamp":"2026-08-18T12:00:00.000Z","level":"error","service":"checkout","message":"test attr","attributes":{"retries":3,"user_id":"42"}}],"next_cursor":null}enghanan_awad@DESKTOP-MV4A73I:~/log-ingestion-and-query-service$ curl "localhost:8080/curl "localhost:8080/logs?attr.retries=3"
+{"logs":[],"next_cursor":null}enghanan_awad@DESKTOP-MV4A73I:~/log-ingestion-and-query-service$
+docker compose exec postgres psql -U loguser -d logs -c "SELECT id, attributes, attributes_str FROM logs WHERE id=1;"
+docker compose exec postgres psql -U loguser -d logs -c "SELECT jsonb_stringify_values('{\"retries\": 3, \"user_id\": \"42\"}'::jsonb);"
+docker compose exec postgres psql -U loguser -d logs -c "SELECT id FROM logs WHERE attributes_str @> '{\"retries\":\"3\"}'::jsonb;"
+docker compose exec app cat dist/services/queryService.js | grep -A 3 "attributes_str"
+npx tsc --noEmit
+docker compose down
+docker compose up --build
+docker compose exec app cat dist/services/queryService.js | grep "attributes_str"
+curl "localhost:8080/logs?attr.retries=3"
+curl "localhost:8080/logs?attr.user_id=42"
+curl "localhost:8080/logs/aggregate?since=2026-08-18T00:00:00Z&until=2026-08-19T00:00:00Z&bucket=1h&attr.retries=3"
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+docker compose exec postgres psql -U loguser -d logs -c "SELECT count(*) FROM logs;"
+docker compose exec postgres psql -U loguser -d logs -c "SELECT pg_size_pretty(pg_total_relation_size('logs'));"
+docker compose exec postgres psql -U loguser -d logs -c "TRUNCATE logs;"
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+git add .
+git commit -m "trying "
+git pish 
+git push
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+curl -i "http://localhost:8080/logs?attr.user_id=999"
+npm test
+curl -s -X POST http://localhost:8080/logs   -H "Content-Type: application/json"   -d "{\"logs\":[{\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"level\":\"info\",\"service\":\"checkout\",\"message\":\"final test\",\"attributes\":{\"user_id\":\"777\",\"retries\":5}}]}"
+curl -s "http://localhost:8080/logs?attr.user_id=777"
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+npx tsx loadtest/consistency.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+docker compose exec postgres psql -U loguser -d logs -c "
+EXPLAIN ANALYZE
+SELECT
+  to_timestamp(floor(extract(epoch from ts) / 3600) * 3600) AS bucket_start,
+  NULL AS group_value,
+  COUNT(*)::int AS count
+FROM logs
+WHERE ts >= '2026-07-19T00:00:00Z' AND ts < '2026-08-18T00:00:00Z'
+GROUP BY bucket_start, group_value
+ORDER BY bucket_start ASC;
+"
+docker compose exec postgres psql -U loguser -d logs -c "SHOW max_parallel_workers_per_gather;"
+docker compose exec postgres psql -U loguser -d logs -c "SHOW max_parallel_workers;"
+docker compose down
+docker compose up --build
+cd log-ingestion-and-query-service
+docker stats
+cd log-ingestion-and-query-service
+curl localhost:8080/health
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-after-revert.json --generator-cpus 4
+wsl --shutdown
+cd log-ingestion-and-query-service
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-after-revert.json --generator-cpus 4
+npm config get allow-git-fetch
+cat ~/.npmrc 2>/dev/null
+cat /etc/npmrc 2>/dev/null
+cat .npmrc 2>/dev/null
+npm config set allow-git-fetch true
+env | grep -i npm
+env | grep -i git
+npm --version
+npm install -g npm@10.9.8
+npm --version
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-after-revert.json --generator-cpus 4
+docker compose down
+docker compose up --build
+git switch main
+cd megacorp
+git switch add_customers
+git merge main
+nano customers/all.csv
+cat orgs/partners.txt
+git add customers/all.csv
+git status
+git commit -m "E: fine, Greg can have this one"
+git --no-pager log --oneline
+bootdev run
+bootdev run -s
+git switch main
+git merge add_customers
+git branch -d add_customers
+bootdev run
+bootdev run -s
+cd log-ingestion-and-query-service
+curl localhost:8080/health
+BATCH_SIZE=100 npx tsx loadtest/ingest.ts
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-flush500.json --generator-cpus 4
+git add docker-compose.yml
+git commit -m "perf: reduce rollup flush interval from 1000ms to 500ms
+Halves the window during which rollup-backed aggregate counts can lag
+live ingestion. Local benchmark (logs-benchmark-cli) showed Queries
+14.0->14.8/15 and aggregate p95 54ms->10ms with no regression in
+Performance, errors, or consistency."
+git push
+git add README.md
+git commit -m "docs: final README update — rollup tuning, backpressure revert story, measured results"
+git push
+cd megacorp
+git switch main
+git switch -c delete_records
+nano customers/all.csv
+nano orgs/partners.txt
+git branch
+git add customers/all.csv orgs/partners.txt
+git commit -m "F: delete customer and partner records"
+git switch main
+nano customers/all.csv
+nano orgs/partners.txt
+partner list
+SalesInc
+TheStartup
+git add customers/all.csv orgs/partners.txt
+git commit -m "G: update customer and partner records"
+git branch
+bootdev run -s
+bootdev upgrade
+bootdev run -s
+git switch main
+git merge delete_records
+git checkout --theirs customers/all.csv
+git checkout --ours orgs/partners.txt
+cat customers/all.csv
+cat orgs/partners.txt
+git add customers/all.csv orgs/partners.txt
+git status
+git commit -m "H: resolve checkout conflicts"
+git branch -d delete_records
+bootdev run -s
+cd log-ingestion-and-query-service
+cd log-ingestion-and-query-service
+cd log-ingestion-and-query-service
+cd log-ingestion-and-query-service
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+curl localhost:8080/health
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-final.json --generator-cpus 4
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-final.json --generator-cpus 4
+docker compose down -v
+npx --yes github:Ahmad-Abbas-Foothill/logs-benchmark-cli --compose ./docker-compose.yml --full --seed 6122026 --runner docker --json benchmark-report-final.json --generator-cpus 4
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+curl localhost:8080/health
+curl -X POST localhost:8080/logs -H "Content-Type: application/json" -d '{"logs":[{"timestamp":"2026-08-20T12:00:00Z","level":"error","service":"checkout","message":"demo log entry","attributes":{"user_id":"42","retries":3}}]}'
+curl "localhost:8080/logs?attr.retries=3"
+ries=3"
+{"logs":[{"id":"660713","ti
+curl "localhost:8080/logs?attr.retries=3"
+docker compose exec postgres psql -U loguser -d logs -c "EXPLAIN ANALYZE SELECT to_timestamp(floor(extract(epoch from ts)/3600)*3600) AS bucket, count(*) FROM logs WHERE ts >= '2026-08-17T00:00:00Z' AND ts < '2026-08-18T00:00:00Z' GROUP BY bucket ORDER BY bucket;"
+time curl -s "localhost:8080/logs/aggregate?since=2026-07-19T00:00:00Z&until=2026-08-18T00:00:00Z&bucket=1h" > /dev/null
+docker compose exec postgres psql -U loguser -d logs -c "VACUUM ANALYZE logs;"
+docker compose exec postgres psql -U loguser -d logs -c "EXPLAIN ANALYZE SELECT to_timestamp(floor(extract(epoch from ts)/3600)*3600) AS bucket, count(*) FROM logs WHERE ts >= '2026-08-17T00:00:00Z' AND ts < '2026-08-18T00:00:00Z' GROUP BY bucket ORDER BY bucket;"
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+curl localhost:8080/health
+curl -X POST localhost:8080/logs -H "Content-Type: application/json" -d '{"logs":[{"timestamp":"2026-08-20T12:00:00Z","level":"error","service":"checkout","message":"demo log entry","attributes":{"user_id":"42","retries":3}}]}'
+curl "localhost:8080/logs?attr.retries=3"
+etries":3,
+\
+docker compose exec postgres psql -U loguser -d logs -c "VACUUM ANALYZE logs;"
+docker compose exec postgres psql -U loguser -d logs -c "EXPLAIN ANALYZE SELECT to_timestamp(floor(extract(epoch from ts)/3600)*3600) AS bucket, count(*) FROM logs WHERE ts >= '2026-08-17T00:00:00Z' AND ts < '2026-08-18T00:00:00Z' GROUP BY bucket ORDER BY bucket;"
+time curl -s "localhost:8080/logs/aggregate?since=2026-07-19T00:00:00Z&until=2026-08-18T00:00:00Z&bucket=1h" > /dev/null
+BATCH_SIZE=1000 CONNECTIONS=50 DURATION_SEC=15 npx tsx loadtest/ingest.ts
+BATCH_SIZE=100 CONNECTIONS=17 npx tsx loadtest/concurrent.ts
+BATCH_SIZE=100 CONNECTIONS=20 npx tsx loadtest/ingest.ts
+grep -A 10 "app:" docker-compose.yml | grep -i "cpu\|mem"
+PG_POOL_MAX=50 BATCH_SIZE=1000 CONNECTIONS=50 DURATION_SEC=15 npx tsx loadtest/ingest.ts
+grep -n "flush\|buffer" src/**/logRepository*.ts src/**/rollup*.ts 2>/dev/null
+BATCH_SIZE=1000 CONNECTIONS=50 DURATION_SEC=15 npx tsx loadtest/ingest.ts
+grep -n "ROLLUP_FLUSH_INTERVAL_MS" .env
+grep -n "unnest\|insertBatch" src/**/logRepository*.ts
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+docker compose exec app npm run migrate
+docker compose exec app npm run
+docker compose logs app
+docker compose down -v
+docker compose up -d --build
+# انتظر لحد ما التطبيق يصير جاهز فعلياً
+until curl -sf localhost:8080/health > /dev/null; do   echo "Waiting for app to be ready...";   sleep 1; done
+echo "App is ready."
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+PG_POOL_MAX=50 BATCH_SIZE=1000 CONNECTIONS=50 DURATION_SEC=15 npx tsx loadtest/ingest.ts
+docker compose down -v
+docker compose up -d --build
+PGHOST=localhost PGPORT=5433 npx tsx loadtest/seed.ts
+docker compose exec postgres psql -U loguser -d logs -c "ANALYZE logs;"
+BATCH_SIZE=1000 CONNECTIONS=50 DURATION_SEC=15 npx tsx loadtest/ingest.ts
+docker compose down -v
+docker compose up -d --build
+BATCH_SIZE=1000 CONNECTIONS=50 DURATION_SEC=15 npx tsx loadtest/ingest.ts
+cd log-ingestion-and-query-service
+git add README.md
+git commit -m "docs: update README with latest local benchmark score (92.8/100)"
+git push
+mkdir -p docs
+cp "/mnt/c/Users/Dell/Pictures/Screenshots/Screenshot 2026-08-23 184201.png" docs/benchmark-run.png
+ls -la docs/
+git add docs/benchmark-run.png README.md
+git commit -m "docs: add benchmark run screenshot"
+git push
+ls .env.example
+git add README.md docs/benchmark-run.png
+git commit -m "docs: improve TOC and fix duplicate correctness mention"
+git push
+cd megacorp
+git satatus
+git status
+git switch -c banned
+mkdir -p customers
+cat > customers/banned.csv <<'EOF'
+first_name,last_name,company,title
+Kayha,tbd,TheMarchOfTime,sidekick
+sam,ctrlman,closedai,ceo
+EOF
+git add customers/banned.csv
+git commit -m "I: add banned customers"
+git switch main
+cat > customers/banned.csv <<'EOF'
+first_name,last_name,company,title
+Ballan,Agrandian,Boots.lore,Protagonist
+sam,ctrlman,closedai,ceo
+EOF
+git add customers/banned.csv
+git commit -m "J: add banned customers"
+git status
+bootdev run -s
+switch branch banned
+git switch banned
+git rebase main
+git log --all --oneline
+git branch
+bootdev run -s
+git checkout --ours customers/banned.csv
+git add customers/banned.csv
+git rebase --continue
+git log --oneline
+git branch
+bootdev run -s
+git switch main
+git delete branch banned
+git branch -d banned
+bootdev run -s
+git switch main
+git switch -c favs
+mkdir -p customers
+cat > customers/favs.md <<'EOF'
+# Favorite Customers
+* Walter White, Heisenberg, Chemist
+EOF
+git add customers/favs.md
+git commit -m "K: add favorite customer"
+git switch -c favs2
+git switch main
+cat > customers/favs.md <<'EOF'
+# Favorite Customers
+* Jesse Pinkman, Heisenberg's Assistant
+EOF
+git add customers/favs.md
+git commit -m "L: add favorite customer"
+bootdev run -s
+git config set --local rerere.enabled true
+git switch favs
+git rebase main
+git add .
+git rebase --continue
+git switch favs2
+git rebase main
+git add .
+git rebase --continue
+bootdev run -s
+git switch main
+git branch -d favs2
+git branch -D favs2
+git merge favs
+git branch -d favs
+bootdev run -s
+cd megacorp
+cd log-ingestion-and-query-service
+git status
+git log --oneline -10
+cd megacorp
+git status
+git push origin main
+git switch -c temp_main
+bootdev run -s
+git branch
+git rebase -i HEAD~3
+bootdev run -s
+git commit --amend -m "J: redacted"
+bootdev run -s
+git branch -D main
+git branch -m main
+git branch
+bootdev run
+bootdev run -s
+git push origin main --force
+bootdev run -s
+cd megacorp
+git status
+git checkout main
+git switch -c add_scanner
+nano scripts/scan.sh
+./scripts/scan.sh
+git add scripts/scan.sh
+git commit -m "K: add credit card scanner"
+nano scripts/scan.sh
+./scripts/scan.sh
+git add scripts/scan.sh
+git commit -m "L: add social security number scanner"
+./scripts/scan.sh
+git add scripts/scan.sh
+git commit -m "M: add phone number scanner"
+git log --oneline -4
+bootdev run -s
+git rebase -i HEAD~3
+bootdev run -s
+git push
+git push -u origin add_scanner
+git switch main
+git branch -d add_scanner
+git pull origin main
+git --no-pager log --oneline
+Add sensitive information scanner- #1
+Merged
+hananawad004
+merged 1 commit into
+main
+from
+add_scanner
+now
++12
+-1
+Lines changed: 12 additions & 1 deletion
+Conversation0 (0)
+Commits1 (1)
+Checks0 (0)
+Files changed1 (1)
+Conversation
+@hananawad004
+hananawad004
+commented
+3 minutes ago
+Owner
+No description provided.
+@hananawad004
+K: add credit card scanner
+5331f85
+@hananawad004
+hananawad004 merged commit 7525e03 into main now
+Merge info
+Pull request successfully merged and closed
+You're all set — the add_scanner branch can be safely deleted.
+git switch main
+git branch
+git pull origin main
+bootdev run -s
+git switch main
+git status
+git stash
+git stash list
+bootdev run -s
+git stash pop
+bootdev run -s
+git status
+git stash -m "good marketing"
+git stash -m "bad marketing"
+git stash list
+bootdev run -s
+git add scripts/apux.sh
+git commit -m "L: fix apux shell replacement"
+bootdev run -s
+git stash apply stash@{1}
+git add README.md
+git stash drop stash@{1}
+git stash pop
+git add README.md
+git commit -m "M: resolve marketing conflict"
+git stash list
+git stash drop stash@{0}
+bootdev run -s
+cd megacrop
+cd megacorp
+git branch
+git log
+git log --outline
+git log --oneline
+git revert 317c2e1
+bootdev run -s
+git --no-pager log --oneline
+git diff 317c2e1   99f855d
+git branch
+git switch -c add_partners
+git diff
++ClosedML
+git add orgs/partners.txt
+git commit -m "O: Add ClosedML partner"
+git add orgs/partners.txt
+git commit -m "P: Add WorldBanc partner"
+bootdev run -s
+git log --oneline add_partners
+git switch main
+git cherry-pick 2d1d10c
+git cherry-pick --abort
+git branch
+git cherry-pick 975b0f8
+git branch -D add_partners
+bootdev run -s
+git bisect start
+git bisect bad
+git --no-pager log --oneline --reverse
+git bisect good 0d16f95
+cat scan.sh
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+bootdev run -s
+rm .idea/editor.xml
+git bisect good
+cat scripts/scan.sh
+git bisect bad
+cat scripts/scan.sh
+git bisect bad
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+cat scripts/scan.sh
+git bisect good
+bootdev run -s
+git bisect reset
+bootdev run -s
+git revert 5331f852adde3c7de5dcc28b20bc70ac5d5f
+bootdev run -s
+git commit --amend -m "P: revert credit card scanner"
+bootdev run -s
+git status
+nano scripts/bisect.sh
+chmod +x scripts/bisect.sh
+ls -l scripts/bisect.sh
+git bisect start
+git bisect bad HEAD
+git bisect good 0d16f95
+git bisect run ./scripts/bisect.sh
+git bisect reset
+rm scripts/bisect.sh
+bootdev run -s
+git worktree list
+git worktree add ../ultracorp
+cat ../ultracorp/.git
+git worktree list
+bootdev run -s
+cd ../ultracorp
+git switch main
+cd ../megacorp
+ls .git/worktrees
+git branch
+git worktree remove ../ultracorp
+git branch
+bootdev run -s
+git tag -a "candidate" -m "Release candidate"
+list tag
+git list tag
+git tag
+git log --oneline
+bootdev run -s
+git tag -a v1.0.0 -m "Version 1.0.0"
+git tag
+bootdev run -s
+bootdev --version
+bootdev login
+bootdev upgrade
+bootdev run -s 7a92d1c1-d202-481a-ae5f-14fc9f97b640
+uv init --no-package rag-search-engine
+enghanan_awad
+cd rag-search-engine
+uv venv
+source .venv/bin/activate
+mkdir data
+curl -o data/movies.json https://storage.googleapis.com/qvault-webapp-dynamic-assets/course_assets/course-rag-movies.json
+head -c 100 data/movies.json
+bootdev run -s
+cd rag-search-engine
+bootdev run
+bootdev upgrade
+bootdev run
+bootdev run -s
+bootdev run
+bootdev run -s
+bootdev run
+bootdev run -s
+bootdev run
+bootdev run -s
+cd rag-search-engine
+bootdev run
+bootdev run -s
+bootdev run
+bootdev run -s
+uv add nltk==3.9.1
+bootdev run
+bootdev run -s
+cd rag-search-engine
+bootdev run
+uv run cli/keyword_search_cli.py build
+bootdev run
+bootdev run -s
+bootdev run
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py search "brave"
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py search "brave"
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py search "brave"
+bootdev run
+bootdev run -s
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py tf 424 bear
+uv run cli/keyword_search_cli.py tf 424 trapper
+bootdev run -s
+cd rag-search-engine
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py idf bear
+uv run cli/keyword_search_cli.py idf actor
+bootdev run -s
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py tf 424 trapper
+uv run cli/keyword_search_cli.py tfidf 424 trapper
+bootdev run -s
+bootdev run 148d0981-39d5-4714-9d83-499e66dce0ef
+cd rag-search-engine
+uv run cli/keyword_search_cli.py build
+cd rag-search-engine
+uv run cli/keyword_search_cli.py build
+Back in your entrypoint script, i.e. keyword_search_cli.py, add a new bm25idf command:
+bm25_idf_parser = subparsers.add_parser(
+)
+bm25_idf_parser.add_argument("term", type=str, help="Term to get BM25 IDF score for")
+Handle the bm25idf command in yo
+uv run cli/keyword_search_cli.py bm25idf grizzly
+uv run cli/keyword_search_cli.py bm25idf actor
+bootdev run -s
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25tf 1 police
+bootdev run -s
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25tf 1 anbuselvan
+uv run cli/keyword_search_cli.py bm25tf 1 cheese
+bootdev run -s
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25search "animated family"
+bootdev run -s
+uv run cli/keyword_search_cli.py bm25search "animated family"
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25search "animated family"
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25search "animated family"
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25search "animated family"
+uv run python -c "
+from lib.keyword_search import InvertedIndex
+from lib.search_utils import load_movies, STOPWORDS
+import nltk
+i = InvertedIndex(); i.load()
+print('movies in json :', len(load_movies()))
+print('docmap size    :', len(i.docmap))
+print('doc_lengths    :', len(i.doc_lengths))
+print('avgdl          :', sum(i.doc_lengths.values())/len(i.doc_lengths))
+print('stopwords      :', len(STOPWORDS))
+print('nltk           :', nltk.__version__)
+"
+uv run cli/keyword_search_cli.py bm25idf "animated"
+uv run cli/keyword_search_cli.py bm25idf "family"
+PYTHONPATH=cli uv run python -c "
+from lib.keyword_search import InvertedIndex
+from lib.search_utils import load_movies, STOPWORDS
+from lib.constants import BM25_K1, BM25_B
+import nltk
+i = InvertedIndex(); i.load()
+print('movies in json :', len(load_movies()))
+print('docmap size    :', len(i.docmap))
+print('avgdl          :', sum(i.doc_lengths.values())/len(i.doc_lengths))
+print('stopwords      :', len(STOPWORDS))
+print('nltk           :', nltk.__version__)
+print('K1, B          :', BM25_K1, BM25_B)
+print('df animated    :', len(i.get_documents('anim')))
+print('df family      :', len(i.get_documents('famili')))
+for d in (2275, 1907):
+    print(d, 'len', i.doc_lengths[d], 'tf anim', i.get_tf(d,'anim'), 'tf famili', i.get_tf(d,'famili'))
+"
+uv run cli/keyword_search_cli.py bm25search "animated family"
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py bm25search "animated family"
+bootdev run -s
+cd rag-search-engine
+uv run python semantic_search_cli.py chunk "This is a test text with more than ten words to see how chunking works" --chunk-size 5
+cd rag-search-engine
+uv run python cli/semantic_search_cli.py chunk "This is a test text with more than ten words to see how chunking works" --chunk-size 5 --overlap 2
+git add cli/semantic_search_cli.py cli/lib/semantic_search.py
+git commit -m "Add chunk overlap support"
+git push
+uv run python cli/semantic_search_cli.py semantic-chunk "First sentence here. Second sentence here. Third sentence here. Fourth sentence here." --max-chunk-size 2 --overlap 1
+git add cli/semantic_search_cli.py cli/lib/semantic_search.py
+git commit -m "Implement semantic chunking"
+git push
+uv run python cli/semantic_search_cli.py embed-chunks
+git add .
+git commit -m "Implement chunked semantic embeddings"
+git push
+uv run cli/keyword_search_cli.py build
+uv run cli/keyword_search_cli.py search "animated family"
+cd rag-search-engine
+uv run python cli/semantic_search_cli.py search-chunked "space exploration"
+uv run python cli/semantic_search_cli.py search-chunked "space exploration" --limit 10
+git add .
+git commit -m "Implement chunked semantic search"
+git push
+# Verify the model
+uv run python cli/semantic_search_cli.py verify
