@@ -211,3 +211,47 @@ class HybridSearch:
         enhanced_query = response.choices[0].message.content
 
         return enhanced_query.strip() if enhanced_query else query
+
+    def expand_query(self, query: str) -> str:
+        load_dotenv()
+
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+
+        if not api_key:
+            raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+
+        client = OpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=api_key,
+        )
+
+        prompt = f"""Expand the user-provided movie search query below with related terms.
+
+        Add synonyms and related concepts that might appear in movie descriptions.
+        Keep expansions relevant and focused.
+        Output only the additional terms; they will be appended to the original query.
+
+        Examples:
+        - "scary bear movie" -> "scary horror grizzly bear movie terrifying film"
+        - "action movie with bear" -> "action thriller bear chase fight adventure"
+        - "comedy with bear" -> "comedy funny bear humor lighthearted"
+
+        User query: "{query}"
+        """
+
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+        )
+
+        expanded_terms = response.choices[0].message.content
+
+        if not expanded_terms:
+            return query
+
+        return f"{query} {expanded_terms.strip()}"

@@ -21,7 +21,7 @@ def main() -> None:
     rrf_parser.add_argument(
         "--enhance",
         type=str,
-        choices=["spell","rewrite"],
+        choices=["spell", "rewrite", "expand"],
         help="Query enhancement method",
     )
     args = parser.parse_args()
@@ -61,7 +61,8 @@ def main() -> None:
 
             elif args.enhance == "rewrite":
                 enhanced_query = hybrid.rewrite_query(query)
-
+            elif args.enhance == "expand":
+                enhanced_query = hybrid.expand_query(query)
             else:
                 enhanced_query = query
 
