@@ -20,9 +20,16 @@ The project currently covers:
 6. Hybrid Search
    - Score Normalization
    - Weighted Hybrid Search
-   - Reciprocal Rank Fusion (RRF) - In Progress
+   - Reciprocal Rank Fusion (RRF)
+7. LLM Integration
+   - OpenRouter API
+   - Query Enhancement
+     - Spell Correction
+     - Query Rewriting
+     - Query Expansion
 
-The search engine uses a dataset of 5,000 movies.
+*The search engine uses a dataset of 5,000 movies.*
+
 ------------------------------------------------------------------------
 
 # 1. Text Preprocessing

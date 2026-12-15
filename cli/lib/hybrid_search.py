@@ -1,10 +1,12 @@
-
 import os
+import time
+import json
 
 from .keyword_search import InvertedIndex
 from .semantic_search import ChunkedSemanticSearch
 from dotenv import load_dotenv
 from openai import OpenAI
+from sentence_transformers import CrossEncoder
 
 def normalize(scores: list[float]) -> list[float]:
     if not scores:
@@ -99,28 +101,39 @@ class HybridSearch:
             reverse=True
         )
 
-    def rrf_search(self, query: str, k: int, limit: int = 10) -> list[dict]:
-        bm25_results = self._bm25_search(query, limit*500)
-        semantic_results = self.semantic_search.search_chunks(query, limit*500)
+    def rrf_search(
+            self,
+            query: str,
+            k: int = 60,
+            limit: int = 5,
+            rerank_method: str | None = None,
+    ) -> list[dict]:
+
+        search_limit = limit * 5 if rerank_method else limit
+
+        bm25_results = self._bm25_search(query, search_limit * 500)
+        semantic_results = self.semantic_search.search_chunks(
+            query, search_limit * 500
+        )
 
         results = {}
 
-        # Add BM25 ranks
         for rank, result in enumerate(bm25_results, start=1):
             doc_id, _, document = result
 
             results[doc_id] = {
+                "id": doc_id,
                 "document": document,
                 "bm25_rank": rank,
                 "semantic_rank": None,
                 "rrf_score": rrf_score(rank, k),
             }
 
-        # Add Semantic ranks
         for rank, result in enumerate(semantic_results, start=1):
             doc_id = result["id"]
 
             results.setdefault(doc_id, {
+                "id": doc_id,
                 "document": self.semantic_search.document_map[doc_id],
                 "bm25_rank": None,
                 "semantic_rank": None,
@@ -130,12 +143,30 @@ class HybridSearch:
             results[doc_id]["semantic_rank"] = rank
             results[doc_id]["rrf_score"] += rrf_score(rank, k)
 
-        # Sort by RRF score
-        return sorted(
+        sorted_results = sorted(
             results.values(),
             key=lambda result: result["rrf_score"],
-            reverse=True
+            reverse=True,
         )
+
+        if rerank_method:
+            sorted_results = sorted_results[:search_limit]
+
+            if rerank_method == "individual":
+                sorted_results = self.individual_rerank(
+                    query, sorted_results
+                )
+
+            elif rerank_method == "batch":
+                sorted_results = self.batch_rerank(
+                    query, sorted_results
+                )
+
+            elif rerank_method == "cross_encoder":
+                sorted_results = self.cross_encoder_rerank(
+                    query, sorted_results
+                )
+            return sorted_results
 
     def spell_correct_query(self, query: str) -> str:
         load_dotenv()
@@ -255,3 +286,163 @@ class HybridSearch:
             return query
 
         return f"{query} {expanded_terms.strip()}"
+
+    def individual_rerank(self, query: str, results: list[dict]) -> list[dict]:
+        load_dotenv()
+
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+
+        client = OpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=api_key,
+        )
+
+        for i, result in enumerate(results):
+            doc = result["document"]
+
+            prompt = f"""Rate how well this movie matches the search query.
+
+    Query: "{query}"
+    Movie: {doc.get("title", "")} - {doc.get("description", "")}
+
+    Consider:
+    - Direct relevance to query
+    - User intent (what they're looking for)
+    - Content appropriateness
+
+    Rate 0-10 (10 = perfect match).
+    Output ONLY the number in your response, no other text or explanation.
+
+    Score:"""
+
+            for attempt in range(3):
+                try:
+                    if i > 0 or attempt > 0:
+                        time.sleep(3)
+
+                    response = client.chat.completions.create(
+                        model="openrouter/free",
+                        messages=[
+                            {"role": "user", "content": prompt}
+                        ],
+                    )
+
+                    content = response.choices[0].message.content
+                    score = float(content.strip())
+
+                    if not 0 <= score <= 10:
+                        raise ValueError("Score must be between 0 and 10")
+
+                    result["rerank_score"] = score
+                    break
+
+                except Exception:
+                    if attempt == 2:
+                        result["rerank_score"] = 0.0
+
+        return sorted(
+            results,
+            key=lambda result: result["rerank_score"],
+            reverse=True,
+        )
+
+    def batch_rerank(self, query: str, results: list[dict]) -> list[dict]:
+        load_dotenv()
+
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+
+        client = OpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=api_key,
+        )
+
+        doc_list_str = "\n\n".join(
+            f"ID: {result['id']}\n"
+            f"Title: {result['document'].get('title', '')}\n"
+            f"Description: {result['document'].get('description', '')}"
+            for result in results
+        )
+
+        prompt = f"""Rank the movies listed below by relevance to the following search query.
+
+    Query: "{query}"
+
+    Movies:
+    {doc_list_str}
+
+    Return the movie IDs in order of relevance, best match first.
+
+    Your response must be a raw JSON array of integers.
+    Do not wrap the JSON in Markdown. Do not use a ```json code block.
+    Do not include any explanatory text.
+
+    For example:
+    [75, 12, 34, 2, 1]
+
+    Ranking:"""
+
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=[
+                {"role": "user", "content": prompt}
+            ],
+        )
+
+        content = response.choices[0].message.content
+        ranked_ids = json.loads(content.strip())
+
+        # Convert ranked IDs into integers
+        ranked_ids = [int(movie_id) for movie_id in ranked_ids]
+
+        # Create a map of movie IDs to their new ranks
+        rank_map = {
+            movie_id: rank
+            for rank, movie_id in enumerate(ranked_ids, start=1)
+        }
+
+        # Assign new ranks to the results
+        for result in results:
+            result["rerank_rank"] = rank_map.get(result["id"])
+
+        # Sort results by the new rank
+        sorted_results = sorted(
+            results,
+            key=lambda result: (
+                result["rerank_rank"] is None,
+                result["rerank_rank"] or float("inf"),
+            ),
+        )
+
+        # Assign ranks to any missing movies
+        for rank, result in enumerate(sorted_results, start=1):
+            if result["rerank_rank"] is None:
+                result["rerank_rank"] = rank
+
+        return sorted_results
+    def cross_encoder_rerank(self, query: str, results: list[dict]) -> list[dict]:
+        pairs=[]
+        for result in results:
+            doc = result["document"]
+            pairs.append([query, f"{doc.get('title', '')} - {doc.get('description', '')}"])
+
+        cross_encoder = CrossEncoder(
+          "cross-encoder/ms-marco-TinyBERT-L2-v2",
+           device="cpu")
+        # Predict relevance scores
+        scores = cross_encoder.predict(pairs)
+
+        # Add scores to results
+        for result, score in zip(results, scores):
+            result["cross_encoder_score"] = float(score)
+
+        # Sort by Cross-Encoder score
+        return sorted(
+            results,
+            key=lambda result: result["cross_encoder_score"],
+            reverse=True
+        )
+
