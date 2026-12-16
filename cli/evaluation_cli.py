@@ -49,10 +49,16 @@ def main() -> None:
 
         precision = len(relevant_retrieved) / limit
         recall = len(relevant_retrieved) / len(relevant_docs)
+        f1_score = (
+            2 * precision * recall / (precision + recall)
+            if precision + recall > 0
+            else 0
+        )
 
         print(f"- Query: {query}")
         print(f"  - Precision@{limit}: {precision:.4f}")
         print(f"  - Recall@{limit}: {recall:.4f}")
+        print(f"  - F1 Score: {f1_score:.4f}")
         print(f"  - Retrieved: {', '.join(retrieved_titles)}")
         print(f"  - Relevant: {', '.join(relevant_retrieved)}")
         print()

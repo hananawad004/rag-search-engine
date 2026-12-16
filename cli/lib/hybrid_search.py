@@ -1,12 +1,14 @@
 import os
 import time
 import json
-
+import logging
 from .keyword_search import InvertedIndex
 from .semantic_search import ChunkedSemanticSearch
 from dotenv import load_dotenv
 from openai import OpenAI
 from sentence_transformers import CrossEncoder
+
+logger = logging.getLogger(__name__)
 
 def normalize(scores: list[float]) -> list[float]:
     if not scores:
@@ -109,6 +111,8 @@ class HybridSearch:
             rerank_method: str | None = None,
     ) -> list[dict]:
 
+        logger.debug("Query received by RRF search: %s", query)
+
         search_limit = limit * 5 if rerank_method else limit
 
         bm25_results = self._bm25_search(query, search_limit * 500)
@@ -143,10 +147,23 @@ class HybridSearch:
             results[doc_id]["semantic_rank"] = rank
             results[doc_id]["rrf_score"] += rrf_score(rank, k)
 
+
         sorted_results = sorted(
             results.values(),
             key=lambda result: result["rrf_score"],
             reverse=True,
+        )
+
+        # Log results after RRF search
+        logger.debug(
+            "Results after RRF search: %s",
+            [
+                {
+                    "title": result["document"]["title"],
+                    "rrf_score": result["rrf_score"],
+                }
+                for result in sorted_results[:search_limit]
+            ],
         )
 
         if rerank_method:
@@ -166,9 +183,25 @@ class HybridSearch:
                 sorted_results = self.cross_encoder_rerank(
                     query, sorted_results
                 )
-                return sorted_results
 
-        return sorted_results[:limit]
+        final_results = sorted_results[:limit]
+
+        # Log final results after re-ranking
+        logger.debug(
+            "Final results after re-ranking: %s",
+            [
+                {
+                    "title": result["document"]["title"],
+                    "rerank_score": result.get(
+                        "cross_encoder_score",
+                        result.get("rerank_score", result.get("rerank_rank")),
+                    ),
+                }
+                for result in final_results
+            ],
+        )
+
+        return final_results
 
     def spell_correct_query(self, query: str) -> str:
         load_dotenv()
@@ -202,7 +235,7 @@ class HybridSearch:
         )
 
         enhanced_query = response.choices[0].message.content
-
+        logger.debug("Query after spell correction: %s", enhanced_query)
         return enhanced_query.strip() if enhanced_query else query
 
     def rewrite_query(self, query: str) -> str:
@@ -242,6 +275,7 @@ class HybridSearch:
             ],
         )
         enhanced_query = response.choices[0].message.content
+        logger.debug("Query after rewriting: %s", enhanced_query)
 
         return enhanced_query.strip() if enhanced_query else query
 
@@ -286,8 +320,10 @@ class HybridSearch:
 
         if not expanded_terms:
             return query
+        enhanced_query = f"{query} {expanded_terms.strip()}"
 
-        return f"{query} {expanded_terms.strip()}"
+        logger.debug("Query after expansion: %s", enhanced_query)
+        return enhanced_query
 
     def individual_rerank(self, query: str, results: list[dict]) -> list[dict]:
         load_dotenv()
@@ -448,3 +484,75 @@ class HybridSearch:
             reverse=True
         )
 
+    def evaluate_results(
+            self,
+            query: str,
+            results: list[dict],
+    ) -> list[int]:
+        load_dotenv()
+
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+
+        if not api_key:
+            raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+
+        client = OpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=api_key,
+        )
+
+        formatted_results = [
+            (
+                f"{i}. {result['document'].get('title', '')}: "
+                f"{result['document'].get('description', '')}"
+            )
+            for i, result in enumerate(results, start=1)
+        ]
+
+        prompt = f"""Rate how relevant each result is to this query on a 0-3 scale:
+
+    Query: "{query}"
+
+    Results:
+    {chr(10).join(formatted_results)}
+
+    Scale:
+    - 3: Highly relevant
+    - 2: Relevant
+    - 1: Marginally relevant
+    - 0: Not relevant
+
+    Do NOT give any numbers other than 0, 1, 2, or 3.
+
+    Return ONLY the scores in the same order you were given the documents. Return a valid JSON list, nothing else. For example:
+
+    [2, 0, 3, 2, 0, 1]"""
+
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+        )
+
+        content = response.choices[0].message.content
+
+        if not content:
+            raise ValueError("LLM returned an empty evaluation response")
+
+        scores = json.loads(content.strip())
+
+        if (
+                not isinstance(scores, list)
+                or len(scores) != len(results)
+                or any(
+            type(score) is not int or score not in (0, 1, 2, 3)
+            for score in scores
+        )
+        ):
+            raise ValueError("LLM returned invalid evaluation scores")
+
+        return scores

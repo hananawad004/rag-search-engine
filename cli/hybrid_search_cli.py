@@ -1,10 +1,14 @@
 
 import argparse
+import logging
 
 from lib.hybrid_search import *
 from lib.search_utils import *
 
-
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(levelname)s: %(message)s"
+)
 def main() -> None:
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
     subparsers = parser.add_subparsers(
@@ -41,7 +45,11 @@ def main() -> None:
         choices=["individual", "batch","cross_encoder"],
         help="Re-ranking method",
     )
-
+    rrf_parser.add_argument(
+        "--evaluate",
+        action="store_true",
+        help="Evaluate search results using an LLM",
+    )
     args = parser.parse_args()
 
     match args.command:
@@ -153,6 +161,16 @@ def main() -> None:
 
                 print(f"  {document['description'][:200]}...")
                 print()
+            # LLM Evaluation
+            if args.evaluate:
+             scores = hybrid.evaluate_results(query, results)
+
+             for i, (result, score) in enumerate(
+                            zip(results, scores),
+                            start=1,
+                    ):
+                        title = result["document"]["title"]
+                        print(f"{i}. {title}: {score}/3")
 
         case _:
             parser.print_help()
