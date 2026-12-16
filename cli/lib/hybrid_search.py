@@ -166,7 +166,9 @@ class HybridSearch:
                 sorted_results = self.cross_encoder_rerank(
                     query, sorted_results
                 )
-            return sorted_results
+                return sorted_results
+
+        return sorted_results[:limit]
 
     def spell_correct_query(self, query: str) -> str:
         load_dotenv()
