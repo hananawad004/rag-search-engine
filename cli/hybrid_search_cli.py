@@ -6,7 +6,8 @@ from lib.hybrid_search import *
 from lib.search_utils import *
 
 logging.basicConfig(
-    level=logging.DEBUG,
+    # level=logging.DEBUG,
+    level=logging.INFO,
     format="%(levelname)s: %(message)s"
 )
 def main() -> None:
